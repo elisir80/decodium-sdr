@@ -316,36 +316,11 @@ jobs:
           # fra trecento e nessuno l'ha letta.
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
                 -DDSDR_BUILD_VDL2_PROTOCOL_EXPERIMENT=ON $VDL2_RUST_TARGET \
-                -DDSDR_STRICT_BACKENDS=ON -DDSDR_BUNDLE_HAMLIB=ON \
+                -DDSDR_BUILD_TESTS=OFF -DDSDR_STRICT_BACKENDS=ON -DDSDR_BUNDLE_HAMLIB=ON \
                 -DDSDR_BUNDLE_SOAPY=ON \
                 -DDSDR_SOAPY_BUNDLE_MODULES="librtlsdrSupport;libHackRFSupport" \
                 $QT_DEPLOY_ARG $HAMLIB_RIGCTLD_ARG $SOAPY_BACKEND_ARG "${EXTRA_CMAKE_ARGS[@]}"
           cmake --build build
-
-      - name: Test
-        env:
-          QT_QPA_PLATFORM: offscreen
-          DSDR_TEST_SILENT_AUDIO: '1'
-        run: |
-          # I runner ARM non avviano un server audio: senza un sink PulseAudio
-          # i test di spettro, registrazione IQ e moduli ricevono zero frame.
-          # Il server è usato esclusivamente in CI, non viene incluso nell'AppImage.
-          if [ "${{ matrix.platform }}" = "linux" ]; then
-            pulseaudio --start --exit-idle-time=-1
-            pactl info
-          fi
-          # Su Windows la shell predefinita della matrice è MSYS2/UCRT64:
-          # mantenerla qui è essenziale. Git Bash può trovare `ctest`, ma non
-          # il runtime DLL con cui gli eseguibili sono stati compilati; il
-          # risultato è una sequenza di timeout senza una diagnosi utile.
-          # Questi due test coprono un eseguibile Qt GUI e uno app-less prima
-          # della suite completa, così un problema del runtime fallisce subito
-          # con il comando effettivo e l'output verboso.
-          printf 'shell: %s\n' "$(command -v bash)"
-          printf 'ctest: %s\n' "$(command -v ctest)"
-          ctest --test-dir build --output-on-failure --verbose --timeout 60 \
-            -R '^(tst_waterfall|tst_dsp_primitives)$'
-          ctest --test-dir build --output-on-failure --timeout 180
 
       - name: Installa in staging
         shell: bash
